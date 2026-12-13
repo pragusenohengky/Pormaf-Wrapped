@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PORMAF ML KELAS D — Chat Wrapped</title>
+
+  <!-- Google Fonts: Syne (Display) & Plus Jakarta Sans (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Syne:wght@700;800&amp;display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- JSZip untuk membaca file .zip WhatsApp langsung di browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Syne"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            spotify: {
+              black: '#121212',
+              green: '#1DB954',
+              magenta: '#FF006E',
+              yellow: '#E8FF00',
+              orange: '#FF5500',
+              purple: '#7B2CBF',
+              cyan: '#00F5D4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #09090b;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+    }
+
+    /* Ambient Desktop Background */
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(29, 185, 84, 0.25), transparent 50%),
+                  radial-gradient(circle at 80% 80%, rgba(255, 0, 110, 0.25), transparent 50%),
+                  #09090b;
+      transition: background 0.8s ease;
+    }
+
+    /* Mobile-first 9:16 Stage */
+    #app-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      background: #121212;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #app-stage {
+        height: min(92dvh, 860px);
+        border-radius: 28px;
+        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      }
+    }
+
+    /* Typography helpers */
+    .font-display {
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -22px) scale(1.08); }
+    }
+    @keyframes floatReverse {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(-20px, 18px) rotate(12deg); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(26px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75); }
+      70% { transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes barGrow {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    @keyframes barWidth {
+      from { width: 0%; }
+    }
+    @keyframes kineticScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .anim-float { animation: floatSlow 7s ease-in-out infinite; }
+    .anim-float-rev { animation: floatReverse 9s ease-in-out infinite; }
+    .anim-spin { animation: spinSlow 22s linear infinite; }
+
+    .stagger-1 { opacity: 0; animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards; }
+    .stagger-2 { opacity: 0; animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+    .stagger-3 { opacity: 0; animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards; }
+    .stagger-4 { opacity: 0; animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.44s forwards; }
+    .stagger-5 { opacity: 0; animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards; }
+    .pop-in { opacity: 0; animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards; }
+
+    .bar-v {
+      transform-origin: bottom;
+      animation: barGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .kinetic-track {
+      display: flex;
+      width: max-content;
+      animation: kineticScroll 16s linear infinite;
+    }
+
+    /* Custom Scrollbar for slide 12 or overflow areas */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Story Progress Bar */
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: width 0.05s linear;
+    }
+
+    /* Dropzone active state */
+    .drop-active {
+      border-color: #1DB954 !important;
+      background-color: rgba(29, 185, 84, 0.16) !important;
+      transform: scale(1.02);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      z-index: 9999;
+      background: rgba(18, 18, 18, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      opacity: 0;
+      max-width: 90vw;
+      text-align: center;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+
+  <!-- TEMPAT PENYISIPAN DATA EMBEDDED SAAT DOWNLOAD HTML HASIL -->
+  <script id="embedded-data-script">
+    window.__EMBEDDED_WRAPPED_DATA__ = {"isDemo":false,"groupName":"PORMAF ML KELAS D","startDate":"2025-05-09T05:06:00.000Z","endDate":"2026-12-13T02:23:00.000Z","totalSpanDays":583,"activeDaysCount":466,"totalMembers":12,"systemEvents":37,"totalMessages":43445,"totalWords":123153,"totalMedia":6346,"totalLinks":243,"totalDeleted":92,"totalLaughs":696,"avgPerDay":"93.2","firstMessage":{"date":"2025-05-09T05:06:00.000Z","sender":"cello","text":"guis"},"lastMessage":{"date":"2026-12-13T02:23:00.000Z","sender":"atoilah","text":"lupa kynya war is over dah"},"topSenders":[{"name":"ipunk","count":9368,"pct":"21.6"},{"name":"abang atah","count":6610,"pct":"15.2"},{"name":"rapa","count":6025,"pct":"13.9"},{"name":"atoilah","count":5772,"pct":"13.3"},{"name":"cello","count":3835,"pct":"8.8"}],"timeline":[{"key":"2025-Q2","label":"Q2 '25","count":1587},{"key":"2025-Q3","label":"Q3 '25","count":1285},{"key":"2025-Q4","label":"Q4 '25","count":3899},{"key":"2026-Q1","label":"Q1 '26","count":5618},{"key":"2026-Q2","label":"Q2 '26","count":16190},{"key":"2026-Q3","label":"Q3 '26","count":8201},{"key":"2026-Q4","label":"Q4 '26","count":6665}],"isQuarterly":true,"busiestMonthLabel":"Juni 2026","busiestMonthCount":7044,"busiestDayDate":"2026-06-26T12:00:00","busiestDayCount":759,"hourCounts":[837,445,303,166,261,278,901,1308,1391,1804,2043,1535,1915,1681,2121,3169,3011,3007,3904,3966,3265,2664,2295,1175],"peakHour":19,"peakWeekdayName":"Jumat","rajaKalong":{"name":"ipunk","count":401},"pejuangPagi":{"name":"ipunk","count":1132},"topWords":[{"word":"gua","count":2777},{"word":"gue","count":1181},{"word":"aje","count":468},{"word":"ama","count":453},{"word":"jam","count":444},{"word":"tah","count":443},{"word":"hengky","count":402},{"word":"fofo","count":391},{"word":"ajg","count":375},{"word":"kelas","count":348}],"topEmojis":[{"emoji":"😊","count":210},{"emoji":"😭","count":187},{"emoji":"😄","count":158},{"emoji":"🙏","count":74},{"emoji":"✨","count":51}],"rajaKetawa":{"name":"abang atah","count":170},"awards":{"media":{"name":"rapa","count":1231},"deleted":{"name":"rafi 2","count":31},"cerpenis":{"name":"Meta AI","avg":"34.9"},"starter":{"name":"ipunk","count":166}},"records":{"maxStreak":78,"longestGapDays":"18.8","longestGapHours":451,"longestMessage":{"words":824,"sender":"rafi 2","snippet":"tah gue mau minta maaf banget ya karena udah ganggu waktu honeymoon lo sama Musi. Gue sadar banget kalau waktu honeymoon itu harusnya jadi w...","date":"2026-08-28T17:41:00.000Z"}},"vcfContacts":{"count":34,"samples":["Admin Shankara Rent Adventure","Adventure Outdoor","pak andri","mas galon","Prabowo Subianto","Customer Care DANA ✅"]}};
+  </script>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:"Plus Jakarta Sans", sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.absolute{position:absolute}.relative{position:relative}.-left-16{left:-4rem}.-right-16{right:-4rem}.-top-16{top:-4rem}.bottom-10{bottom:2.5rem}.bottom-16{bottom:4rem}.bottom-3{bottom:0.75rem}.left-0{left:0px}.right-0{right:0px}.right-5{right:1.25rem}.top-0{top:0px}.top-14{top:3.5rem}.top-16{top:4rem}.-left-12{left:-3rem}.-right-12{right:-3rem}.-top-10{top:-2.5rem}.bottom-12{bottom:3rem}.right-6{right:1.5rem}.top-24{top:6rem}.-left-20{left:-5rem}.-top-20{top:-5rem}.bottom-0{bottom:0px}.-right-10{right:-2.5rem}.-bottom-16{bottom:-4rem}.top-20{top:5rem}.z-10{z-index:10}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-5{margin-top:1.25rem;margin-bottom:1.25rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-1{margin-top:0.25rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-0\.5{margin-top:0.125rem}.mb-3{margin-bottom:0.75rem}.mb-1{margin-bottom:0.25rem}.mb-3\.5{margin-bottom:0.875rem}.mb-5{margin-bottom:1.25rem}.mt-1\.5{margin-top:0.375rem}.mb-1\.5{margin-bottom:0.375rem}.mt-2{margin-top:0.5rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1{height:0.25rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2{height:0.5rem}.h-24{height:6rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-56{height:14rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.h-60{height:15rem}.h-72{height:18rem}.h-52{height:13rem}.h-1\.5{height:0.375rem}.h-36{height:9rem}.w-1\/4{width:25%}.w-14{width:3.5rem}.w-16{width:4rem}.w-2{width:0.5rem}.w-24{width:6rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-64{width:16rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[30\%\]{width:30%}.w-\[70\%\]{width:70%}.w-full{width:100%}.w-60{width:15rem}.w-72{width:18rem}.w-52{width:13rem}.w-6{width:1.5rem}.min-w-0{min-width:0px}.max-w-\[26px\]{max-width:26px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-\[3px\]{gap:3px}.gap-3{gap:0.75rem}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded-t-lg{border-top-left-radius:0.5rem;border-top-right-radius:0.5rem}.rounded-t-sm{border-top-left-radius:0.125rem;border-top-right-radius:0.125rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-dashed{border-style:dashed}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/25{border-color:rgb(255 255 255 / 0.25)}.border-r-\[\#E8FF00\]{--tw-border-opacity:1;border-right-color:rgb(232 255 0 / var(--tw-border-opacity, 1))}.border-t-\[\#1DB954\]{--tw-border-opacity:1;border-top-color:rgb(29 185 84 / var(--tw-border-opacity, 1))}.bg-\[\#121212\]{--tw-bg-opacity:1;background-color:rgb(18 18 18 / var(--tw-bg-opacity, 1))}.bg-\[\#1DB954\]{--tw-bg-opacity:1;background-color:rgb(29 185 84 / var(--tw-bg-opacity, 1))}.bg-\[\#1DB954\]\/25{background-color:rgb(29 185 84 / 0.25)}.bg-\[\#E8FF00\]{--tw-bg-opacity:1;background-color:rgb(232 255 0 / var(--tw-bg-opacity, 1))}.bg-\[\#FF006E\]\/25{background-color:rgb(255 0 110 / 0.25)}.bg-black\/35{background-color:rgb(0 0 0 / 0.35)}.bg-black\/40{background-color:rgb(0 0 0 / 0.4)}.bg-black\/45{background-color:rgb(0 0 0 / 0.45)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/\[0\.04\]{background-color:rgb(255 255 255 / 0.04)}.bg-white\/\[0\.05\]{background-color:rgb(255 255 255 / 0.05)}.bg-\[\#00F5D4\]\/20{background-color:rgb(0 245 212 / 0.2)}.bg-\[\#E8FF00\]\/25{background-color:rgb(232 255 0 / 0.25)}.bg-white\/25{background-color:rgb(255 255 255 / 0.25)}.bg-\[\#E8FF00\]\/20{background-color:rgb(232 255 0 / 0.2)}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/55{background-color:rgb(0 0 0 / 0.55)}.bg-\[\#00F5D4\]\/80{background-color:rgb(0 245 212 / 0.8)}.bg-\[\#FF006E\]\/20{background-color:rgb(255 0 110 / 0.2)}.bg-\[\#FF006E\]\/80{background-color:rgb(255 0 110 / 0.8)}.bg-\[\#00F5D4\]{--tw-bg-opacity:1;background-color:rgb(0 245 212 / var(--tw-bg-opacity, 1))}.bg-\[\#FF006E\]{--tw-bg-opacity:1;background-color:rgb(255 0 110 / var(--tw-bg-opacity, 1))}.bg-\[\#FF5500\]{--tw-bg-opacity:1;background-color:rgb(255 85 0 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-black\/15{background-color:rgb(0 0 0 / 0.15)}.bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-\[\#1DB954\]{--tw-gradient-from:#1DB954 var(--tw-gradient-from-position);--tw-gradient-to:rgb(29 185 84 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#E8FF00\]{--tw-gradient-from:#E8FF00 var(--tw-gradient-from-position);--tw-gradient-to:rgb(232 255 0 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-black\/70{--tw-gradient-from:rgb(0 0 0 / 0.7) var(--tw-gradient-from-position);--tw-gradient-to:rgb(0 0 0 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#121212\]{--tw-gradient-from:#121212 var(--tw-gradient-from-position);--tw-gradient-to:rgb(18 18 18 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#240046\]{--tw-gradient-from:#240046 var(--tw-gradient-from-position);--tw-gradient-to:rgb(36 0 70 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#FF5500\]{--tw-gradient-from:#FF5500 var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 85 0 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#06283D\]{--tw-gradient-from:#06283D var(--tw-gradient-from-position);--tw-gradient-to:rgb(6 40 61 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#10002B\]{--tw-gradient-from:#10002B var(--tw-gradient-from-position);--tw-gradient-to:rgb(16 0 43 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#FF006E\]{--tw-gradient-from:#FF006E var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 0 110 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#004e64\]{--tw-gradient-from:#004e64 var(--tw-gradient-from-position);--tw-gradient-to:rgb(0 78 100 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#E8FF00\]{--tw-gradient-to:rgb(232 255 0 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #E8FF00 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#FF5500\]{--tw-gradient-to:rgb(255 85 0 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #FF5500 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-black\/30{--tw-gradient-to:rgb(0 0 0 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), rgb(0 0 0 / 0.3) var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#0d2818\]{--tw-gradient-to:rgb(13 40 24 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0d2818 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#7B2CBF\]{--tw-gradient-to:rgb(123 44 191 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #7B2CBF var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#FF006E\]{--tw-gradient-to:rgb(255 0 110 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #FF006E var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#1a0b2e\]{--tw-gradient-to:rgb(26 11 46 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #1a0b2e var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#121212\]{--tw-gradient-to:rgb(18 18 18 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #121212 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#3C096C\]{--tw-gradient-to:rgb(60 9 108 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #3C096C var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#0b3b24\]{--tw-gradient-to:rgb(11 59 36 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0b3b24 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#00F5D4\]{--tw-gradient-to:#00F5D4 var(--tw-gradient-to-position)}.to-\[\#FF006E\]{--tw-gradient-to:#FF006E var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.to-\[\#1DB954\]{--tw-gradient-to:#1DB954 var(--tw-gradient-to-position)}.to-\[\#121212\]{--tw-gradient-to:#121212 var(--tw-gradient-to-position)}.to-\[\#FF006E\]\/80{--tw-gradient-to:rgb(255 0 110 / 0.8) var(--tw-gradient-to-position)}.to-\[\#004e64\]{--tw-gradient-to:#004e64 var(--tw-gradient-to-position)}.to-\[\#1DB954\]\/80{--tw-gradient-to:rgb(29 185 84 / 0.8) var(--tw-gradient-to-position)}.to-\[\#7B2CBF\]{--tw-gradient-to:#7B2CBF var(--tw-gradient-to-position)}.to-\[\#1DB954\]\/70{--tw-gradient-to:rgb(29 185 84 / 0.7) var(--tw-gradient-to-position)}.bg-clip-text{-webkit-background-clip:text;background-clip:text}.p-6{padding:1.5rem}.p-8{padding:2rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-3\.5{padding:0.875rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.pb-2{padding-bottom:0.5rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pb-16{padding-bottom:4rem}.pt-20{padding-top:5rem}.pb-2\.5{padding-bottom:0.625rem}.pt-16{padding-top:4rem}.pr-2{padding-right:0.5rem}.text-center{text-align:center}.text-right{text-align:right}.font-display{font-family:"Syne", sans-serif}.font-sans{font-family:"Plus Jakarta Sans", sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-base{font-size:1rem;line-height:1.5rem}.text-5xl{font-size:3rem;line-height:1}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-\[8px\]{font-size:8px}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.font-medium{font-weight:500}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-\[0\.95\]{line-height:0.95}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#00F5D4\]{--tw-text-opacity:1;color:rgb(0 245 212 / var(--tw-text-opacity, 1))}.text-\[\#1DB954\]{--tw-text-opacity:1;color:rgb(29 185 84 / var(--tw-text-opacity, 1))}.text-\[\#E8FF00\]{--tw-text-opacity:1;color:rgb(232 255 0 / var(--tw-text-opacity, 1))}.text-black{--tw-text-opacity:1;color:rgb(0 0 0 / var(--tw-text-opacity, 1))}.text-transparent{color:transparent}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/60{color:rgb(255 255 255 / 0.6)}.text-white\/70{color:rgb(255 255 255 / 0.7)}.text-white\/75{color:rgb(255 255 255 / 0.75)}.text-white\/90{color:rgb(255 255 255 / 0.9)}.text-white\/85{color:rgb(255 255 255 / 0.85)}.text-white\/80{color:rgb(255 255 255 / 0.8)}.text-white\/65{color:rgb(255 255 255 / 0.65)}.text-\[\#FF006E\]{--tw-text-opacity:1;color:rgb(255 0 110 / var(--tw-text-opacity, 1))}.text-white\/50{color:rgb(255 255 255 / 0.5)}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.opacity-75{opacity:0.75}.opacity-85{opacity:0.85}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_0_15px_rgba\(232\2c 255\2c 0\2c 0\.6\)\]{--tw-shadow:0 0 15px rgba(232,255,0,0.6);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[\#1DB954\]\/30{--tw-shadow-color:rgb(29 185 84 / 0.3);--tw-shadow:var(--tw-shadow-colored)}.blur-2xl{--tw-blur:blur(40px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.blur-3xl{--tw-blur:blur(64px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.06));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-\[\#1DB954\]:hover{--tw-border-opacity:1;border-color:rgb(29 185 84 / var(--tw-border-opacity, 1))}.hover\:bg-black\/70:hover{background-color:rgb(0 0 0 / 0.7)}.hover\:bg-white\/15:hover{background-color:rgb(255 255 255 / 0.15)}.hover\:bg-white\/\[0\.07\]:hover{background-color:rgb(255 255 255 / 0.07)}.hover\:bg-\[\#22d361\]:hover{--tw-bg-opacity:1;background-color:rgb(34 211 97 / var(--tw-bg-opacity, 1))}.hover\:bg-\[\#f2ff4d\]:hover{--tw-bg-opacity:1;background-color:rgb(242 255 77 / var(--tw-bg-opacity, 1))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:scale-105{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:bg-\[\#22d361\]{--tw-bg-opacity:1;background-color:rgb(34 211 97 / var(--tw-bg-opacity, 1))}</style></head>
+<body>
+  <!-- Ambient Background -->
+  <div id="ambient-bg" style="background: radial-gradient(circle, rgba(29, 185, 84, 0.38), rgba(255, 0, 110, 0.25) 60%, rgb(9, 9, 11));"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <!-- Main Mobile-First 9:16 Container -->
+  <div id="app-stage">
+
+    <!-- ==================== 1. UPLOAD SCREEN ==================== -->
+    <section id="upload-screen" class="relative w-full h-full flex flex-col justify-between p-6 overflow-y-auto no-scrollbar bg-[#121212] hidden">
+      <!-- Decorative Geometric Shapes -->
+      <div class="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#1DB954]/25 blur-2xl anim-float"></div>
+      <div class="pointer-events-none absolute bottom-10 -left-16 w-64 h-64 rounded-full bg-[#FF006E]/25 blur-2xl anim-float-rev"></div>
+      <svg class="pointer-events-none absolute top-14 right-5 w-14 h-14 text-[#E8FF00] opacity-80 anim-spin" viewBox="0 0 100 100" fill="currentColor">
+        <path d="M50 0 L58 38 L96 30 L66 54 L90 86 L54 68 L36 100 L38 62 L2 64 L34 44 L14 12 L46 32 Z"></path>
+      </svg>
+
+      <!-- Header -->
+      <div class="relative z-10 pt-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold tracking-wider uppercase text-[#E8FF00] mb-4">
+          <span class="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse"></span>
+          Spotify Wrapped Style
+        </div>
+        <h1 class="font-display text-4xl font-extrabold leading-[0.95] tracking-tight text-white">
+          PORMAF ML<br>
+          <span class="text-[#1DB954]">KELAS D</span><br>
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#E8FF00] via-[#FF5500] to-[#FF006E]">CHAT WRAPPED</span>
+        </h1>
+        <p class="mt-3 text-sm text-white/70 leading-relaxed">
+          Kilas balik perjalanan grup dari pesan pertama sampai terakhir. Unggah file ekspor WhatsApp (<code class="text-[#00F5D4] font-semibold">.zip</code> atau <code class="text-[#00F5D4] font-semibold">.txt</code>) untuk mulai!
+        </p>
+      </div>
+
+      <!-- Dropzone -->
+      <div class="relative z-10 my-5">
+        <div id="dropzone" class="group relative rounded-3xl border-2 border-dashed border-white/25 bg-white/[0.04] hover:bg-white/[0.07] hover:border-[#1DB954] transition-all duration-300 p-6 text-center cursor-pointer">
+          <input type="file" id="file-input" accept=".zip,.txt" class="hidden">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#1DB954] to-[#00F5D4] flex items-center justify-center shadow-lg shadow-[#1DB954]/30 group-hover:scale-105 transition-transform">
+            <svg class="w-8 h-8 text-black" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+            </svg>
+          </div>
+          <p class="font-display text-lg font-extrabold text-white">Tarik &amp; Lepas File di Sini</p>
+          <p class="text-xs text-white/60 mt-1 mb-4">Mendukung <span class="text-white font-semibold">WhatsApp Chat with PORMAF ML KELAS D.zip</span> atau file <span class="text-white font-semibold">.txt</span></p>
+          <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954] text-black font-extrabold text-sm shadow-md group-hover:bg-[#22d361] transition-colors">
+            Pilih File WhatsApp
+          </span>
+        </div>
+
+        <!-- Privacy Badge -->
+        <div class="mt-4 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10">
+          <svg class="w-5 h-5 text-[#1DB954] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+          </svg>
+          <p class="text-[11px] text-white/75 leading-snug">
+            <strong class="text-white">100% Diproses di Browser</strong> — Chat kamu tidak pernah diunggah ke server mana pun.
+          </p>
+        </div>
+      </div>
+
+      <!-- Footer Demo Button -->
+      <div class="relative z-10 pb-2 text-center">
+        <button id="btn-demo" type="button" class="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white/90 transition-all active:scale-95">
+          ✨ Lihat Preview (Data Demo)
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LOADING SCREEN ==================== -->
+    <section id="loading-screen" class="relative w-full h-full flex-col items-center justify-center p-8 text-center bg-[#121212] hidden">
+      <div class="w-24 h-24 rounded-full border-4 border-white/10 border-t-[#1DB954] border-r-[#E8FF00] animate-spin mb-6"></div>
+      <h2 class="font-display text-2xl font-extrabold text-white mb-2">Menganalisis Chat...</h2>
+      <p id="loading-status" class="text-sm text-white/70">Menganalisis ribuan pesan &amp; menghitung statistik...</p>
+      <div class="w-56 h-2 bg-white/10 rounded-full overflow-hidden mt-5">
+        <div id="loading-bar" class="h-full bg-gradient-to-r from-[#1DB954] via-[#E8FF00] to-[#FF006E] w-1/4 transition-all duration-300" style="width: 100%;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. WRAPPED STORY SCREEN ==================== -->
+    <section id="story-screen" class="relative w-full h-full flex-col overflow-hidden flex">
+      <!-- Top Overlay: Progress Bars + Controls -->
+      <div class="absolute top-0 left-0 right-0 z-40 px-3 pt-3 pb-2 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+        <!-- Segmented Progress Bars -->
+        <div id="progress-container" class="flex gap-1 w-full h-1 mb-2.5"><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-0" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-1" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-2" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-3" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-4" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-5" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-6" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-7" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-8" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-9" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-10" style="width: 100%;"></div></div><div class="flex-1 h-full bg-white/25 rounded-full overflow-hidden"><div class="progress-fill" id="prog-11" style="width: 100%;"></div></div></div>
+
+        <!-- Header Bar -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-xs font-extrabold text-[#1DB954] shrink-0">
+              W
+            </div>
+            <div class="min-w-0">
+              <p id="story-group-title" class="text-xs font-extrabold text-white truncate">PORMAF ML KELAS D</p>
+              <div id="demo-badge" class="hidden inline-block px-1.5 py-0.5 rounded bg-[#E8FF00] text-black text-[9px] font-extrabold tracking-wide uppercase">
+                MODE PREVIEW DEMO
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Music Toggle -->
+            <button id="btn-music" type="button" title="Musik Latar" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/20 flex items-center justify-center text-white transition-all">
+              <svg id="icon-music-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+              </svg>
+              <svg id="icon-music-on" class="hidden w-4 h-4 text-[#1DB954]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+              </svg>
+            </button>
+
+            <!-- Pause / Play Toggle -->
+            <button id="btn-pause" type="button" title="Jeda / Lanjut" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/20 flex items-center justify-center text-white transition-all">
+              <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+                <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+              </svg>
+              <svg id="icon-play" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+            </button>
+
+            <!-- Close / Back to Upload -->
+            <button id="btn-close-story" type="button" title="Ganti File" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/20 flex items-center justify-center text-white transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tap Navigation Zones (Left 32%, Right 68%) -->
+      <div id="tap-left" class="absolute top-16 bottom-16 left-0 w-[30%] z-30 cursor-pointer" style="display: none;"></div>
+      <div id="tap-right" class="absolute top-16 bottom-16 right-0 w-[70%] z-30 cursor-pointer" style="display: none;"></div>
+
+      <!-- Slide Content Container -->
+      <div id="slide-container" class="relative w-full h-full flex-1 overflow-hidden">
+            <div class="relative w-full h-full flex flex-col justify-between px-5 pt-16 pb-16 bg-[#121212] overflow-y-auto no-scrollbar">
+              <!-- Poster Card -->
+              <div class="stagger-1 relative rounded-3xl p-5 bg-gradient-to-br from-[#1DB954] via-[#0d2818] to-[#FF006E] border border-white/20 shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-2.5 py-0.5 rounded-full bg-black/45 text-[10px] font-extrabold tracking-widest uppercase text-[#E8FF00]">CHAT WRAPPED</span>
+                  <span class="text-[10px] font-bold text-white/85">9 Mei 2025 – 13 Des 2026</span>
+                </div>
+
+                <h2 class="font-display text-2xl font-extrabold text-white leading-tight mb-3">PORMAF ML KELAS D</h2>
+
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                  <div class="rounded-xl bg-black/45 p-2.5">
+                    <p class="text-[9px] uppercase font-bold text-white/65">Total Pesan</p>
+                    <p class="font-display text-xl font-extrabold text-[#E8FF00]">43.445</p>
+                  </div>
+                  <div class="rounded-xl bg-black/45 p-2.5">
+                    <p class="text-[9px] uppercase font-bold text-white/65">Top Emoji</p>
+                    <p class="text-lg mt-0.5">😊 😭 😄</p>
+                  </div>
+                </div>
+
+                <div class="rounded-xl bg-black/45 p-3 mb-2.5 space-y-1">
+                  <p class="text-[9px] uppercase font-bold text-[#00F5D4] mb-1">Top 3 Anggota</p>
+                  
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white truncate pr-2">1. ipunk</span>
+              <span class="font-extrabold text-[#E8FF00] shrink-0">9.368</span>
+            </div>
+          
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white truncate pr-2">2. abang atah</span>
+              <span class="font-extrabold text-[#E8FF00] shrink-0">6.610</span>
+            </div>
+          
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white truncate pr-2">3. rapa</span>
+              <span class="font-extrabold text-[#E8FF00] shrink-0">6.025</span>
+            </div>
+          
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-[10px]">
+                  <div class="rounded-xl bg-black/45 p-2">
+                    <p class="text-white/60 font-bold">Hari Teramai</p>
+                    <p class="text-white font-extrabold truncate">26 Jun 2026</p>
+                  </div>
+                  <div class="rounded-xl bg-black/45 p-2">
+                    <p class="text-white/60 font-bold">Raja Kalong</p>
+                    <p class="text-white font-extrabold truncate">ipunk</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons (z-50 agar bisa diklik di atas tap zone) -->
+              <div class="relative z-50 mt-4 space-y-2 stagger-2">
+                <button id="btn-download-html" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#1DB954] hover:bg-[#22d361] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                  Download HTML Hasil (Share ke Grup)
+                </button>
+                <button id="btn-download-png" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#E8FF00] hover:bg-[#f2ff4d] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                  Download Kartu PNG (1080×1920)
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="btn-replay" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs transition-all active:scale-95">
+                    ↺ Ulangi
+                  </button>
+                  <button id="btn-change-file" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs transition-all active:scale-95">
+                    📂 Ganti File
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+      <!-- Bottom Subtle Nav Arrows -->
+      <div class="absolute bottom-3 left-0 right-0 z-40 px-4 flex items-center justify-between pointer-events-none">
+        <button id="btn-prev" type="button" class="pointer-events-auto w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 border border-white/15 flex items-center justify-center text-white/90 transition-all active:scale-90">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+        </button>
+        <span id="slide-counter" class="text-[11px] font-bold tracking-widest text-white/75 bg-black/35 px-3 py-1 rounded-full border border-white/10">12 / 12</span>
+        <button id="btn-next" type="button" class="pointer-events-auto w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 border border-white/15 flex items-center justify-center text-white/90 transition-all active:scale-90">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Hidden Canvas for 1080x1920 PNG Export -->
+  <canvas id="export-canvas" width="1080" height="1920" class="hidden"></canvas>
+
+  <script>
+    /* ============================================================================
+     * 1. KONSTANTA & UTILITAS BAHASA INDONESIA
+     * ============================================================================ */
+    const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const BULAN_FULL_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    const STOPWORDS = new Set([
+      'yang','dan','di','ke','ini','itu','yg','ga','gak','gk','nggak','ngga','enggak','aku','kamu','saya','kita','kami','mereka','dia',
+      'ada','aja','sih','kok','nih','tuh','udah','sudah','jadi','kalo','kalau','biar','buat','dari','untuk','tapi','sama','juga','mau',
+      'bisa','banget','bgt','media','tidak','disertakan','pesan','dihapus','null','omitted','image','sticker','video','audio','document',
+      'file','terlampir','attached','deleted','this','message','was','you','the','and','for','with','that','have','are','not','but','apa',
+      'aja','deh','dong','kan','lah','loh','mah','nah','nya','pun','saja','tau','tahu','lagi','lg','baru','masih','belum','blm','udah',
+      'udh','dah','karena','krn','karna','atau','ataupun','pada','oleh','dalam','dengan','dgn','secara','akan','telah','dapat','harus',
+      'bukan','jangan','jgn','cuma','cuman','hanya','semua','banyak','sedikit','lebih','kurang','paling','sangat','sekali','terlalu',
+      'begitu','gitu','gini','begini','kayak','kyk','seperti','malah','padahal','memang','emang','emg','terus','trs','lalu','kemudian',
+      'tadi','nanti','besok','kemarin','hari','ini','itu','disini','disana','dimana','kenapa','knp','mengapa','bagaimana','gimana','gmn',
+      'siapa','kapan','berapa','mana','coba','tolong','mohon','ya','iya','iy','yaa','yaaa','oke','ok','okk','sip','siap','baik','bener',
+      'benar','salah','kurang','lebih','tak','tdk','gakpapa','gpp','gapapa','btw','wkwk','wkwkwk','wkwkwkwk','haha','hahaha','hehe',
+      'hehehe','hihi','xixi','awok','awokawok','ngakak','https','http','www','com','net','org','id','vcf','jpg','png','mp4','pdf',
+      'anda','menghapus','sekarang','langsung','masuk','keluar','lihat','liat','bilang','kata','orang','org','anak','bang','mas','pak',
+      'bu','kak','bro','cuy','rek','cok','wes','wis','iki','iku','ono','ora','gak','ngene','ngono','yo','yoo','lho','lha','rek'
+    ]);
+
+    const TOP_TITLES = [
+      'Penjaga Gawang Grup 🏆',
+      'Warga Paling Aktif 🔥',
+      'Pemasok Obrolan ⚡',
+      'Si Paling Nimbrung 💬',
+      'Kontributor Setia 🌟'
+    ];
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNumber(n) {
+      return new Intl.NumberFormat('id-ID').format(Math.round(n || 0));
+    }
+
+    function formatDateID(isoDate) {
+      if (!isoDate) return '-';
+      const d = new Date(isoDate);
+      if (isNaN(d.getTime())) return '-';
+      return `${d.getDate()} ${BULAN_ID[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function formatDateFullID(isoDate) {
+      if (!isoDate) return '-';
+      const d = new Date(isoDate);
+      if (isNaN(d.getTime())) return '-';
+      return `${d.getDate()} ${BULAN_FULL_ID[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function formatTimeID(isoDate) {
+      if (!isoDate) return '';
+      const d = new Date(isoDate);
+      if (isNaN(d.getTime())) return '';
+      return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function showToast(msg, duration = 3000) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    /* ============================================================================
+     * 2. WEB AUDIO API — SYNTH BEAT CERIA OPSIONAL (TANPA FILE EKSTERNAL)
+     * ============================================================================ */
+    const SynthMusic = {
+      ctx: null,
+      isPlaying: false,
+      timer: null,
+      step: 0,
+      // Melodi ceria pop pentatonik
+      notes: [261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66],
+      bass:  [130.81, 130.81, 174.61, 174.61, 196.00, 196.00, 146.83, 196.00],
+
+      toggle() {
+        if (this.isPlaying) {
+          this.stop();
+        } else {
+          this.start();
+        }
+        this.updateUI();
+      },
+
+      start() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          this.isPlaying = true;
+          this.step = 0;
+          this.tick();
+          this.timer = setInterval(() => this.tick(), 260);
+        } catch (e) {
+          showToast('Audio tidak didukung di browser ini');
+        }
+      },
+
+      stop() {
+        this.isPlaying = false;
+        clearInterval(this.timer);
+        this.timer = null;
+      },
+
+      tick() {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const idx = this.step % this.notes.length;
+
+        // Lead Pluck
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(this.notes[idx], now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+
+        // Bass every 2 steps
+        if (this.step % 2 === 0) {
+          const bOsc = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          bOsc.type = 'sine';
+          bOsc.frequency.setValueAtTime(this.bass[idx], now);
+          bGain.gain.setValueAtTime(0.09, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          bOsc.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          bOsc.start(now);
+          bOsc.stop(now + 0.36);
+        }
+        this.step++;
+      },
+
+      updateUI() {
+        document.getElementById('icon-music-on').classList.toggle('hidden', !this.isPlaying);
+        document.getElementById('icon-music-off').classList.toggle('hidden', this.isPlaying);
+      }
+    };
+
+    /* ============================================================================
+     * 3. PARSER WHATSAPP SUPER-TANGGUH (ANDROID & iOS, ID & EN)
+     * ============================================================================ */
+    function cleanUnicode(str) {
+      return str.replace(/[\u200e\u200f\u202a\u202c\u202f\ufeff]/g, '');
+    }
+
+    function extractGroupName(filename) {
+      if (!filename) return 'PORMAF ML KELAS D';
+      let name = filename.replace(/\.(zip|txt)$/i, '');
+      name = name.replace(/^WhatsApp Chat with\s+/i, '');
+      name = name.replace(/^Chat WhatsApp dengan\s+/i, '');
+      name = name.trim();
+      return name || 'PORMAF ML KELAS D';
+    }
+
+    function detectDateFormat(lines) {
+      // Scan sample lines to detect DD/MM vs MM/DD
+      let firstGt12 = 0;
+      let secondGt12 = 0;
+      const dateRegex = /^\[?(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/;
+      const limit = Math.min(lines.length, 4000);
+      for (let i = 0; i < limit; i++) {
+        const m = dateRegex.exec(lines[i]);
+        if (m) {
+          const a = parseInt(m[1], 10);
+          const b = parseInt(m[2], 10);
+          if (a > 12) firstGt12++;
+          if (b > 12) secondGt12++;
+        }
+      }
+      if (secondGt12 > firstGt12) return 'MDY';
+      return 'DMY'; // Default standar Indonesia
+    }
+
+    function parseWhatsAppText(rawText, groupName, vcfList = []) {
+      const cleaned = cleanUnicode(rawText).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = cleaned.split('\n');
+      const dateFormat = detectDateFormat(lines);
+
+      // Android: 12/05/23, 14.30 - Nama: Pesan  OR  12/05/2023 14:30 - Nama: Pesan
+      // iOS: [12/05/23, 14.30.12] Nama: Pesan  OR  [12/05/2023, 2:30:12 PM] Nama: Pesan
+      const androidRe = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4}),?\s+(\d{1,2})[\.:](\d{2})(?:[\.:](\d{2}))?(?:\s*(AM|PM|am|pm))?\s+-\s+(.*)$/;
+      const iosRe = /^\[(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4}),?\s+(\d{1,2})[\.:](\d{2})(?:[\.:](\d{2}))?(?:\s*(AM|PM|am|pm))?\]\s+(.*)$/;
+
+      const messages = [];
+      let systemEvents = 0;
+      let currentMsg = null;
+
+      function buildDate(p1, p2, yr, hr, min, sec, ampm) {
+        let day = dateFormat === 'DMY' ? parseInt(p1, 10) : parseInt(p2, 10);
+        let month = (dateFormat === 'DMY' ? parseInt(p2, 10) : parseInt(p1, 10)) - 1;
+        let year = parseInt(yr, 10);
+        if (year < 100) year += 2000;
+        let hour = parseInt(hr, 10);
+        const minute = parseInt(min, 10);
+        const second = sec ? parseInt(sec, 10) : 0;
+
+        if (ampm) {
+          const ap = ampm.toUpperCase();
+          if (ap === 'PM' && hour < 12) hour += 12;
+          if (ap === 'AM' && hour === 12) hour = 0;
+        }
+        return new Date(year, month, day, hour, minute, second);
+      }
+
+      const systemKeywordsRe = /(terenkripsi secara end-to-end|end-to-end encrypted|menambahkan|mengeluarkan|keluar|mengubah subjek|mengubah ikon|mengubah deskripsi|membuat grup|bergabung menggunakan tautan|changed the subject|changed this group|added|removed|left|created group|joined using this group)/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+
+        let match = androidRe.exec(line);
+        if (!match) match = iosRe.exec(line);
+
+        if (match) {
+          const date = buildDate(match[1], match[2], match[3], match[4], match[5], match[6], match[7]);
+          const rest = match[8];
+          const colonIdx = rest.indexOf(': ');
+
+          if (colonIdx > 0) {
+            const sender = rest.slice(0, colonIdx).trim();
+            const text = rest.slice(colonIdx + 2);
+            // Filter false positive system messages that happen to contain ": "
+            if (sender.length > 60 && systemKeywordsRe.test(rest)) {
+              systemEvents++;
+              currentMsg = null;
+            } else {
+              currentMsg = { date, sender, text };
+              messages.push(currentMsg);
+            }
+          } else {
+            systemEvents++;
+            currentMsg = null;
+          }
+        } else if (currentMsg) {
+          // Multi-line continuation
+          currentMsg.text += '\n' + line;
+        }
+      }
+
+      if (messages.length === 0) {
+        throw new Error('Tidak ditemukan pesan WhatsApp yang valid di dalam file ini.');
+      }
+
+      return analyzeMessages(messages, groupName, systemEvents, vcfList);
+    }
+
+    /* ============================================================================
+     * 4. ANALISIS STATISTIK LENGKAP (DARI AWAL SAMPAI AKHIR)
+     * ============================================================================ */
+    function analyzeMessages(messages, groupName, systemEvents, vcfList = []) {
+      const totalMessages = messages.length;
+      const firstMsg = messages[0];
+      const lastMsg = messages[messages.length - 1];
+
+      const startDate = firstMsg.date;
+      const endDate = lastMsg.date;
+      const totalSpanDays = Math.max(1, Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1);
+
+      const senderStats = {};
+      const dayCounts = {};
+      const monthCounts = {};
+      const hourCounts = new Array(24).fill(0);
+      const weekdayCounts = new Array(7).fill(0);
+      const wordCounts = {};
+      const emojiCounts = {};
+
+      let totalWords = 0;
+      let totalMedia = 0;
+      let totalLinks = 0;
+      let totalDeleted = 0;
+      let totalLaughs = 0;
+
+      let longestMessage = { words: 0, sender: '', snippet: '', date: null };
+      let longestGapHours = 0;
+      let longestGapStart = null;
+      let longestGapEnd = null;
+
+      const mediaRe = /(<Media tidak disertakan>|<Media omitted>|tidak disertakan|omitted|\.vcf\s*\(file terlampir\)|file attached|stiker tidak disertakan|gambar tidak disertakan|video tidak disertakan|audio tidak disertakan)/i;
+      const deletedRe = /(Pesan ini dihapus|Anda menghapus pesan ini|This message was deleted|You deleted this message)/i;
+      const urlRe = /https?:\/\/[^\s]+/gi;
+      const laughRe = /(wkwk|haha|hehe|hihi|awok|ngakak|xixi|wkww|😂|🤣|😭)/i;
+      let emojiRe;
+      try {
+        emojiRe = /\p{Extended_Pictographic}/gu;
+      } catch (e) {
+        emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
+      }
+
+      let prevTime = null;
+
+      for (let i = 0; i < totalMessages; i++) {
+        const m = messages[i];
+        const d = m.date;
+        const sender = m.sender;
+        const text = m.text || '';
+
+        if (!senderStats[sender]) {
+          senderStats[sender] = {
+            name: sender,
+            count: 0,
+            words: 0,
+            media: 0,
+            deleted: 0,
+            laughs: 0,
+            night: 0,    // 00:00 - 04:59
+            morning: 0,  // 05:00 - 09:00
+            starters: 0  // > 4 jam sepi
+          };
+        }
+        const st = senderStats[sender];
+        st.count++;
+
+        // Date keys
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dayKey = `${yyyy}-${mm}-${dd}`;
+        const monthKey = `${yyyy}-${mm}`;
+
+        dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
+        monthCounts[monthKey] = (monthCounts[monthKey] || 0) + 1;
+
+        const hr = d.getHours();
+        hourCounts[hr]++;
+        weekdayCounts[d.getDay()]++;
+
+        if (hr >= 0 && hr <= 4) st.night++;
+        if (hr >= 5 && hr <= 9) st.morning++;
+
+        // Gap & Conversation Starter (> 4 hours)
+        if (prevTime !== null) {
+          const diffHours = (d.getTime() - prevTime) / (1000 * 60 * 60);
+          if (diffHours >= 4) {
+            st.starters++;
+          }
+          if (diffHours > longestGapHours) {
+            longestGapHours = diffHours;
+            longestGapStart = new Date(prevTime).toISOString();
+            longestGapEnd = d.toISOString();
+          }
+        }
+        prevTime = d.getTime();
+
+        // Deleted / Media / Links / Laughs
+        const isDeleted = deletedRe.test(text);
+        const isMedia = mediaRe.test(text);
+
+        if (isDeleted) {
+          totalDeleted++;
+          st.deleted++;
+        } else if (isMedia) {
+          totalMedia++;
+          st.media++;
+        } else {
+          // Links
+          const links = text.match(urlRe);
+          if (links) totalLinks += links.length;
+
+          // Laughs
+          if (laughRe.test(text)) {
+            totalLaughs++;
+            st.laughs++;
+          }
+
+          // Emojis
+          const emojis = text.match(emojiRe);
+          if (emojis) {
+            for (let e of emojis) {
+              emojiCounts[e] = (emojiCounts[e] || 0) + 1;
+            }
+          }
+
+          // Words
+          const cleanText = text.replace(urlRe, ' ').toLowerCase();
+          const words = cleanText.match(/[a-zA-Z0-9\u00C0-\u024F]{3,}/g) || [];
+          const wCount = words.length;
+          totalWords += wCount;
+          st.words += wCount;
+
+          if (wCount > longestMessage.words) {
+            longestMessage = {
+              words: wCount,
+              sender,
+              snippet: text.slice(0, 140) + (text.length > 140 ? '...' : ''),
+              date: d.toISOString()
+            };
+          }
+
+          for (let w of words) {
+            if (!STOPWORDS.has(w) && !/^\d+$/.test(w)) {
+              wordCounts[w] = (wordCounts[w] || 0) + 1;
+            }
+          }
+        }
+      }
+
+      // Active days & longest streak
+      const activeDayKeys = Object.keys(dayCounts).sort();
+      const activeDaysCount = activeDayKeys.length;
+      let maxStreak = 1;
+      let curStreak = 1;
+      for (let i = 1; i < activeDayKeys.length; i++) {
+        const prevD = new Date(activeDayKeys[i - 1] + 'T00:00:00');
+        const currD = new Date(activeDayKeys[i] + 'T00:00:00');
+        const diffDays = Math.round((currD - prevD) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) {
+          curStreak++;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+        } else {
+          curStreak = 1;
+        }
+      }
+
+      // Busiest day
+      let busiestDayKey = activeDayKeys[0];
+      let busiestDayCount = 0;
+      for (const [k, v] of Object.entries(dayCounts)) {
+        if (v > busiestDayCount) {
+          busiestDayCount = v;
+          busiestDayKey = k;
+        }
+      }
+
+      // Timeline monthly (or quarterly if > 18 months)
+      const sortedMonths = Object.keys(monthCounts).sort();
+      let timeline = [];
+      let isQuarterly = false;
+      if (sortedMonths.length > 18) {
+        isQuarterly = true;
+        const qMap = {};
+        for (const mKey of sortedMonths) {
+          const [y, m] = mKey.split('-');
+          const q = Math.ceil(parseInt(m, 10) / 3);
+          const qKey = `${y}-Q${q}`;
+          qMap[qKey] = (qMap[qKey] || 0) + monthCounts[mKey];
+        }
+        timeline = Object.entries(qMap).map(([k, v]) => {
+          const [y, q] = k.split('-');
+          return { key: k, label: `${q} '${y.slice(2)}`, count: v };
+        });
+      } else {
+        timeline = sortedMonths.map(mKey => {
+          const [y, m] = mKey.split('-');
+          return { key: mKey, label: `${BULAN_ID[parseInt(m, 10) - 1]} '${y.slice(2)}`, count: monthCounts[mKey] };
+        });
+      }
+
+      let busiestMonthKey = sortedMonths[0];
+      let busiestMonthCount = 0;
+      for (const [k, v] of Object.entries(monthCounts)) {
+        if (v > busiestMonthCount) {
+          busiestMonthCount = v;
+          busiestMonthKey = k;
+        }
+      }
+      const [bmY, bmM] = busiestMonthKey.split('-');
+      const busiestMonthLabel = `${BULAN_FULL_ID[parseInt(bmM, 10) - 1]} ${bmY}`;
+
+      // Senders ranking
+      const allSenders = Object.values(senderStats);
+      const topSenders = [...allSenders].sort((a, b) => b.count - a.count).slice(0, 5).map(s => ({
+        name: s.name,
+        count: s.count,
+        pct: ((s.count / totalMessages) * 100).toFixed(1)
+      }));
+
+      // Peak hour & weekday
+      let peakHour = 0;
+      for (let h = 1; h < 24; h++) if (hourCounts[h] > hourCounts[peakHour]) peakHour = h;
+      let peakWeekday = 0;
+      for (let w = 1; w < 7; w++) if (weekdayCounts[w] > weekdayCounts[peakWeekday]) peakWeekday = w;
+
+      // Awards
+      const rajaKalong = [...allSenders].sort((a, b) => b.night - a.night)[0] || { name: '-', night: 0 };
+      const pejuangPagi = [...allSenders].sort((a, b) => b.morning - a.morning)[0] || { name: '-', morning: 0 };
+      const rajaKetawa = [...allSenders].sort((a, b) => b.laughs - a.laughs)[0] || { name: '-', laughs: 0 };
+      const tukangMedia = [...allSenders].sort((a, b) => b.media - a.media)[0] || { name: '-', media: 0 };
+      const tukangHapus = [...allSenders].sort((a, b) => b.deleted - a.deleted)[0] || { name: '-', deleted: 0 };
+      const penghidupSuasana = [...allSenders].sort((a, b) => b.starters - a.starters)[0] || { name: '-', starters: 0 };
+
+      const cerpenCandidates = allSenders.filter(s => s.count >= 15);
+      const cerpenPool = cerpenCandidates.length > 0 ? cerpenCandidates : allSenders;
+      const cerpenis = [...cerpenPool].sort((a, b) => (b.words / b.count) - (a.words / a.count))[0] || { name: '-', words: 0, count: 1 };
+
+      // Top Words & Emojis
+      const topWords = Object.entries(wordCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([word, count]) => ({ word, count }));
+
+      const topEmojis = Object.entries(emojiCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([emoji, count]) => ({ emoji, count }));
+
+      return {
+        isDemo: false,
+        groupName,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        totalSpanDays,
+        activeDaysCount,
+        totalMembers: allSenders.length,
+        systemEvents,
+        totalMessages,
+        totalWords,
+        totalMedia,
+        totalLinks,
+        totalDeleted,
+        totalLaughs,
+        avgPerDay: (totalMessages / activeDaysCount).toFixed(1),
+        firstMessage: {
+          date: firstMsg.date.toISOString(),
+          sender: firstMsg.sender,
+          text: firstMsg.text.slice(0, 220) + (firstMsg.text.length > 220 ? '...' : '')
+        },
+        lastMessage: {
+          date: lastMsg.date.toISOString(),
+          sender: lastMsg.sender,
+          text: lastMsg.text.slice(0, 220) + (lastMsg.text.length > 220 ? '...' : '')
+        },
+        topSenders,
+        timeline,
+        isQuarterly,
+        busiestMonthLabel,
+        busiestMonthCount,
+        busiestDayDate: busiestDayKey + 'T12:00:00',
+        busiestDayCount,
+        hourCounts,
+        peakHour,
+        peakWeekdayName: HARI_ID[peakWeekday],
+        rajaKalong: { name: rajaKalong.name, count: rajaKalong.night },
+        pejuangPagi: { name: pejuangPagi.name, count: pejuangPagi.morning },
+        topWords,
+        topEmojis,
+        rajaKetawa: { name: rajaKetawa.name, count: rajaKetawa.laughs },
+        awards: {
+          media: { name: tukangMedia.name, count: tukangMedia.media },
+          deleted: { name: tukangHapus.name, count: tukangHapus.deleted },
+          cerpenis: { name: cerpenis.name, avg: (cerpenis.words / Math.max(1, cerpenis.count)).toFixed(1) },
+          starter: { name: penghidupSuasana.name, count: penghidupSuasana.starters }
+        },
+        records: {
+          maxStreak,
+          longestGapDays: (longestGapHours / 24).toFixed(1),
+          longestGapHours: Math.round(longestGapHours),
+          longestMessage
+        },
+        vcfContacts: {
+          count: vcfList.length,
+          samples: vcfList.slice(0, 6)
+        }
+      };
+    }
+
+    /* ============================================================================
+     * 5. DATA DEMO REALISTIS (MODE PREVIEW)
+     * ============================================================================ */
+    function getDemoData() {
+      return {
+        isDemo: true,
+        groupName: 'PORMAF ML KELAS D',
+        startDate: '2023-08-19T09:14:00.000Z',
+        endDate: '2026-12-10T22:47:00.000Z',
+        totalSpanDays: 1210,
+        activeDaysCount: 842,
+        totalMembers: 38,
+        systemEvents: 64,
+        totalMessages: 28450,
+        totalWords: 164920,
+        totalMedia: 4120,
+        totalLinks: 618,
+        totalDeleted: 482,
+        totalLaughs: 5390,
+        avgPerDay: '33.8',
+        firstMessage: {
+          date: '2023-08-19T09:14:00.000Z',
+          sender: 'Raka Pratama',
+          text: 'Halo rek! Selamat datang di grup PORMAF ML KELAS D 🔥 Jangan lupa absen dan siapin mental buat semester ini ya!'
+        },
+        lastMessage: {
+          date: '2026-12-10T22:47:00.000Z',
+          sender: 'Dimas Saputra',
+          text: 'Gas besok nongkrong di Suhat habis sidang, yang telat traktir es teh jumbo 😂🔥'
+        },
+        topSenders: [
+          { name: 'Raka Pratama', count: 4820, pct: '16.9' },
+          { name: 'Dimas Saputra', count: 3910, pct: '13.7' },
+          { name: 'Nadia Putri', count: 3240, pct: '11.4' },
+          { name: 'Bagas Kurniawan', count: 2780, pct: '9.8' },
+          { name: 'Fajar Hidayat', count: 2150, pct: '7.6' }
+        ],
+        timeline: [
+          { key: '2023-Q3', label: "Q3 '23", count: 2100 },
+          { key: '2023-Q4', label: "Q4 '23", count: 3450 },
+          { key: '2024-Q1', label: "Q1 '24", count: 2980 },
+          { key: '2024-Q2', label: "Q2 '24", count: 4120 },
+          { key: '2024-Q3', label: "Q3 '24", count: 2640 },
+          { key: '2024-Q4', label: "Q4 '24", count: 3890 },
+          { key: '2025-Q1', label: "Q1 '25", count: 2410 },
+          { key: '2025-Q2', label: "Q2 '25", count: 2790 },
+          { key: '2025-Q3', label: "Q3 '25", count: 1920 },
+          { key: '2025-Q4', label: "Q4 '25", count: 2150 }
+        ],
+        isQuarterly: true,
+        busiestMonthLabel: 'Mei 2024',
+        busiestMonthCount: 1840,
+        busiestDayDate: '2024-05-14T12:00:00',
+        busiestDayCount: 412,
+        hourCounts: [620,410,290,180,120,190,480,920,1240,1410,1380,1520,1640,1490,1390,1580,1720,1680,1810,2140,2480,2610,1920,1130],
+        peakHour: 21,
+        peakWeekdayName: 'Rabu',
+        rajaKalong: { name: 'Bagas Kurniawan', count: 418 },
+        pejuangPagi: { name: 'Nadia Putri', count: 526 },
+        topWords: [
+          { word: 'tugas', count: 1240 },
+          { word: 'kelas', count: 1090 },
+          { word: 'dosen', count: 980 },
+          { word: 'mabar', count: 870 },
+          { word: 'suhat', count: 740 },
+          { word: 'absen', count: 690 },
+          { word: 'kopi', count: 610 },
+          { word: 'skripsi', count: 580 },
+          { word: 'besok', count: 540 },
+          { word: 'gas', count: 510 }
+        ],
+        topEmojis: [
+          { emoji: '😂', count: 2410 },
+          { emoji: '😭', count: 1680 },
+          { emoji: '🔥', count: 940 },
+          { emoji: '🙏', count: 820 },
+          { emoji: '💀', count: 615 }
+        ],
+        rajaKetawa: { name: 'Dimas Saputra', count: 1120 },
+        awards: {
+          media: { name: 'Fajar Hidayat', count: 890 },
+          deleted: { name: 'Raka Pratama', count: 114 },
+          cerpenis: { name: 'Nadia Putri', avg: '18.4' },
+          starter: { name: 'Raka Pratama', count: 162 }
+        },
+        records: {
+          maxStreak: 67,
+          longestGapDays: '6.2',
+          longestGapHours: 149,
+          longestMessage: {
+            words: 248,
+            sender: 'Nadia Putri',
+            snippet: 'Guys ini rangkuman lengkap hasil rapat panitia kemarin malam, tolong dibaca sampai bawah ya biar besok nggak ada yang miskom...',
+            date: '2024-11-08T20:15:00.000Z'
+          }
+        },
+        vcfContacts: {
+          count: 34,
+          samples: ['HOTWAYS SUHAT', 'mas galon', 'Admin Shankara Rent Adventure', 'Bakmi Karisma', 'kos griya santa', 'Servis hp malang Planetindocell']
+        }
+      };
+    }
+
+    /* ============================================================================
+     * 6. RENDER 12 SLIDE SPOTIFY WRAPPED
+     * ============================================================================ */
+    let WRAPPED_DATA = null;
+    let currentSlide = 0;
+    const TOTAL_SLIDES = 12;
+    const SLIDE_DURATION = 7000; // 7 detik per slide
+    let isPaused = false;
+    let slideProgress = 0;
+    let tickTimer = null;
+
+    // Skema warna ambient per slide
+    const AMBIENT_THEMES = [
+      'radial-gradient(circle at 20% 20%, rgba(29,185,84,0.35), transparent 55%), #09090b',
+      'radial-gradient(circle at 80% 20%, rgba(123,44,191,0.4), transparent 55%), #09090b',
+      'radial-gradient(circle at 50% 80%, rgba(255,85,0,0.38), transparent 55%), #09090b',
+      'radial-gradient(circle at 20% 80%, rgba(255,0,110,0.4), transparent 55%), #09090b',
+      'radial-gradient(circle at 80% 50%, rgba(0,245,212,0.3), transparent 55%), #09090b',
+      'radial-gradient(circle at 30% 30%, rgba(123,44,191,0.45), transparent 55%), #09090b',
+      'radial-gradient(circle at 70% 20%, rgba(232,255,0,0.28), transparent 55%), #09090b',
+      'radial-gradient(circle at 20% 70%, rgba(255,0,110,0.38), transparent 55%), #09090b',
+      'radial-gradient(circle at 80% 80%, rgba(29,185,84,0.35), transparent 55%), #09090b',
+      'radial-gradient(circle at 50% 20%, rgba(255,85,0,0.35), transparent 55%), #09090b',
+      'radial-gradient(circle at 30% 80%, rgba(0,245,212,0.32), transparent 55%), #09090b',
+      'radial-gradient(circle at 50% 50%, rgba(29,185,84,0.38), rgba(255,0,110,0.25) 60%, #09090b)'
+    ];
+
+    function animateCountUp(el, target, suffix = '') {
+      const duration = 900;
+      const start = performance.now();
+      const isFloat = String(target).includes('.');
+      const numTarget = parseFloat(target) || 0;
+
+      function step(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = numTarget * eased;
+        el.textContent = (isFloat ? val.toFixed(1) : formatNumber(val)) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function buildSlideHTML(idx, d) {
+      switch (idx) {
+        /* ---------- SLIDE 1: INTRO COVER ---------- */
+        case 0:
+          return `
+            <div class="relative w-full h-full flex flex-col justify-between px-6 pt-20 pb-16 bg-gradient-to-br from-[#121212] via-[#0d2818] to-[#1DB954] overflow-hidden">
+              <div class="pointer-events-none absolute -top-10 -right-12 w-56 h-56 rounded-full bg-[#E8FF00]/25 blur-2xl anim-float"></div>
+              <div class="pointer-events-none absolute bottom-12 -left-12 w-64 h-64 rounded-full bg-[#00F5D4]/20 blur-2xl anim-float-rev"></div>
+              <svg class="pointer-events-none absolute top-24 right-6 w-16 h-16 text-[#E8FF00] anim-spin opacity-90" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M50 0 L58 38 L96 30 L66 54 L90 86 L54 68 L36 100 L38 62 L2 64 L34 44 L14 12 L46 32 Z"/>
+              </svg>
+
+              <div class="relative z-10 stagger-1">
+                <span class="inline-block px-3 py-1 rounded-full bg-black/40 border border-white/20 text-[11px] font-extrabold tracking-widest uppercase text-[#E8FF00]">
+                  CHAT WRAPPED EDITION
+                </span>
+                <h1 class="mt-4 font-display text-4xl font-extrabold leading-[0.95] text-white drop-shadow">
+                  ${escapeHtml(d.groupName)}
+                </h1>
+                <p class="mt-3 text-sm font-semibold text-white/85">
+                  Perjalanan lengkap dari pesan pertama hingga terakhir.
+                </p>
+              </div>
+
+              <div class="relative z-10 space-y-3 stagger-2">
+                <div class="rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 p-4">
+                  <p class="text-[11px] uppercase tracking-wider text-white/60 font-bold">Rentang Waktu</p>
+                  <p class="font-display text-lg font-extrabold text-[#E8FF00] mt-0.5">
+                    ${formatDateID(d.startDate)} — ${formatDateID(d.endDate)}
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 stagger-3">
+                  <div class="rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 p-3 text-center">
+                    <p class="font-display text-2xl font-extrabold text-white" data-count="${d.totalSpanDays}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-0.5">Hari Perjalanan</p>
+                  </div>
+                  <div class="rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 p-3 text-center">
+                    <p class="font-display text-2xl font-extrabold text-[#00F5D4]" data-count="${d.activeDaysCount}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-0.5">Hari Aktif</p>
+                  </div>
+                  <div class="rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 p-3 text-center">
+                    <p class="font-display text-2xl font-extrabold text-[#E8FF00]" data-count="${d.totalMembers}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-0.5">Anggota Chat</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+        /* ---------- SLIDE 2: AWAL MULA (BAB 1) ---------- */
+        case 1:
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-6 pt-16 pb-16 bg-gradient-to-br from-[#240046] via-[#7B2CBF] to-[#FF006E] overflow-hidden">
+              <div class="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-[#E8FF00]/20 blur-3xl anim-float"></div>
+              <div class="pointer-events-none absolute bottom-0 right-0 w-60 h-60 rounded-full bg-black/30 blur-2xl"></div>
+
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-2">BAB 1 • AWAL MULA</p>
+                <h2 class="stagger-2 font-display text-3xl font-extrabold leading-tight text-white mb-6">
+                  Semua berawal dari satu pesan ini...
+                </h2>
+
+                <div class="stagger-3 rounded-3xl bg-black/55 backdrop-blur-md border border-white/20 p-5 shadow-2xl">
+                  <div class="flex items-center justify-between text-xs text-white/70 mb-3 pb-2.5 border-b border-white/10">
+                    <span class="font-bold text-[#00F5D4]">${escapeHtml(d.firstMessage.sender)}</span>
+                    <span>${formatDateID(d.firstMessage.date)} • ${formatTimeID(d.firstMessage.date)}</span>
+                  </div>
+                  <p class="text-base font-medium text-white leading-relaxed break-words">
+                    “${escapeHtml(d.firstMessage.text)}”
+                  </p>
+                </div>
+
+                <p class="stagger-4 mt-5 text-xs text-white/80 font-medium text-center">
+                  Siapa sangka dari sini grup bakal seramai ini? 👀
+                </p>
+              </div>
+            </div>
+          `;
+
+        /* ---------- SLIDE 3: TOTAL AKTIVITAS ---------- */
+        case 2:
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-6 pt-16 pb-16 bg-gradient-to-br from-[#FF5500] via-[#FF006E] to-[#121212] overflow-hidden">
+              <div class="pointer-events-none absolute top-16 -right-10 w-52 h-52 rounded-full bg-[#E8FF00]/25 blur-2xl anim-float"></div>
+
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">TOTAL AKTIVITAS</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-5">
+                  Kalian nggak pernah kehabisan bahan obrolan!
+                </h2>
+
+                <div class="stagger-2 rounded-3xl bg-black/50 backdrop-blur-md border border-white/20 p-5 text-center mb-3.5">
+                  <p class="text-xs font-bold uppercase tracking-wider text-white/70">Total Pesan Terkirim</p>
+                  <p class="font-display text-5xl font-extrabold text-[#E8FF00] mt-1" data-count="${d.totalMessages}">0</p>
+                  <p class="text-xs text-white/80 mt-1.5">Rata-rata <strong class="text-white">${d.avgPerDay}</strong> pesan setiap hari aktif</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 stagger-3">
+                  <div class="rounded-2xl bg-black/45 border border-white/15 p-3.5 text-center">
+                    <p class="font-display text-xl font-extrabold text-white" data-count="${d.totalWords}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-1">Total Kata</p>
+                  </div>
+                  <div class="rounded-2xl bg-black/45 border border-white/15 p-3.5 text-center">
+                    <p class="font-display text-xl font-extrabold text-[#00F5D4]" data-count="${d.totalMedia}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-1">Media/Stiker</p>
+                  </div>
+                  <div class="rounded-2xl bg-black/45 border border-white/15 p-3.5 text-center">
+                    <p class="font-display text-xl font-extrabold text-[#1DB954]" data-count="${d.totalLinks}">0</p>
+                    <p class="text-[10px] text-white/70 font-semibold mt-1">Tautan Link</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+        /* ---------- SLIDE 4: TOP 5 PALING AKTIF ---------- */
+        case 3: {
+          const maxCount = d.topSenders[0] ? d.topSenders[0].count : 1;
+          const barColors = ['#E8FF00', '#00F5D4', '#1DB954', '#FF5500', '#FF006E'];
+          const rows = d.topSenders.map((s, i) => {
+            const widthPct = Math.max(12, Math.round((s.count / maxCount) * 100));
+            return `
+              <div class="stagger-${Math.min(5, i + 1)} rounded-2xl bg-black/45 border border-white/15 p-3">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="font-display text-lg font-extrabold w-6 text-center" style="color:${barColors[i]}">#${i + 1}</span>
+                    <div class="min-w-0">
+                      <p class="text-sm font-extrabold text-white truncate">${escapeHtml(s.name)}</p>
+                      <p class="text-[10px] text-white/65 font-semibold">${TOP_TITLES[i] || 'Anggota Aktif'}</p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-sm font-extrabold text-white">${formatNumber(s.count)}</p>
+                    <p class="text-[10px] text-white/60">${s.pct}%</p>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${widthPct}%; background:${barColors[i]}; animation: barWidth 0.8s ease forwards;"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-5 pt-16 pb-16 bg-gradient-to-b from-[#121212] via-[#1a0b2e] to-[#FF006E]/80 overflow-hidden">
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">TOP 5 PALING AKTIF</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-4">
+                  Penguasa Keyboard Grup 👑
+                </h2>
+                <div class="space-y-2.5">${rows}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 5: TIMELINE BULANAN ---------- */
+        case 4: {
+          const maxT = Math.max(...d.timeline.map(t => t.count), 1);
+          const bars = d.timeline.map((t, i) => {
+            const hPct = Math.max(8, Math.round((t.count / maxT) * 100));
+            const isMax = t.count === maxT;
+            return `
+              <div class="flex-1 flex flex-col items-center justify-end h-full min-w-0">
+                <div class="w-full max-w-[26px] rounded-t-lg bar-v ${isMax ? 'bg-[#E8FF00] shadow-[0_0_15px_rgba(232,255,0,0.6)]' : 'bg-[#00F5D4]/80'}" style="height:${hPct}%; animation-delay:${i * 0.04}s"></div>
+                <span class="text-[8px] font-bold text-white/70 mt-1.5 truncate w-full text-center">${escapeHtml(t.label)}</span>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-5 pt-16 pb-16 bg-gradient-to-br from-[#06283D] via-[#121212] to-[#004e64] overflow-hidden">
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#00F5D4] mb-1">PERJALANAN WAKTU</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-4">
+                  Grafik Keramaian Grup 📈
+                </h2>
+
+                <div class="stagger-2 rounded-3xl bg-black/45 border border-white/15 p-4 mb-4">
+                  <div class="flex items-end gap-1.5 h-36 w-full pt-2">
+                    ${bars}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 stagger-3">
+                  <div class="rounded-2xl bg-[#E8FF00] text-black p-3.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-75">Bulan Paling Pecah</p>
+                    <p class="font-display text-base font-extrabold mt-0.5 leading-tight">${escapeHtml(d.busiestMonthLabel)}</p>
+                    <p class="text-xs font-bold mt-1">${formatNumber(d.busiestMonthCount)} pesan</p>
+                  </div>
+                  <div class="rounded-2xl bg-white/10 border border-white/20 text-white p-3.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#00F5D4]">1 Hari Teramai</p>
+                    <p class="font-display text-base font-extrabold mt-0.5 leading-tight">${formatDateID(d.busiestDayDate)}</p>
+                    <p class="text-xs font-bold mt-1 text-white/80">${formatNumber(d.busiestDayCount)} pesan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 6: JAM KALONG VS ANAK PAGI ---------- */
+        case 5: {
+          const maxH = Math.max(...d.hourCounts, 1);
+          const hourBars = d.hourCounts.map((c, h) => {
+            const hPct = Math.max(6, Math.round((c / maxH) * 100));
+            const isPeak = h === d.peakHour;
+            return `
+              <div class="flex-1 flex flex-col items-center justify-end h-full">
+                <div class="w-full rounded-t-sm bar-v ${isPeak ? 'bg-[#E8FF00]' : 'bg-[#FF006E]/80'}" style="height:${hPct}%; animation-delay:${h * 0.02}s"></div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-5 pt-16 pb-16 bg-gradient-to-br from-[#10002B] via-[#3C096C] to-[#121212] overflow-hidden">
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">POLA JAM AKTIF</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-4">
+                  Jam Kalong vs Anak Pagi 🌙☀️
+                </h2>
+
+                <div class="stagger-2 rounded-3xl bg-black/45 border border-white/15 p-4 mb-3.5">
+                  <div class="flex items-center justify-between text-xs mb-2">
+                    <span class="text-white/70">Puncak: <strong class="text-[#E8FF00]">${String(d.peakHour).padStart(2,'0')}.00 WIB</strong></span>
+                    <span class="text-white/70">Hari Teramai: <strong class="text-[#00F5D4]">${d.peakWeekdayName}</strong></span>
+                  </div>
+                  <div class="flex items-end gap-[3px] h-24 w-full">
+                    ${hourBars}
+                  </div>
+                  <div class="flex justify-between text-[9px] text-white/50 font-bold mt-1.5">
+                    <span>00.00</span><span>06.00</span><span>12.00</span><span>18.00</span><span>23.00</span>
+                  </div>
+                </div>
+
+                <div class="space-y-2.5 stagger-3">
+                  <div class="rounded-2xl bg-black/50 border border-white/15 p-3.5 flex items-center justify-between">
+                    <div>
+                      <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF006E]">🦉 Raja Kalong (00.00–04.59)</p>
+                      <p class="font-display text-base font-extrabold text-white mt-0.5">${escapeHtml(d.rajaKalong.name)}</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-[#FF006E]/20 text-[#FF006E] text-xs font-extrabold">${formatNumber(d.rajaKalong.count)} chat</span>
+                  </div>
+                  <div class="rounded-2xl bg-black/50 border border-white/15 p-3.5 flex items-center justify-between">
+                    <div>
+                      <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#E8FF00]">☀️ Pejuang Pagi (05.00–09.00)</p>
+                      <p class="font-display text-base font-extrabold text-white mt-0.5">${escapeHtml(d.pejuangPagi.name)}</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-[#E8FF00]/20 text-[#E8FF00] text-xs font-extrabold">${formatNumber(d.pejuangPagi.count)} chat</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 7: KAMUS WAJIB GRUP ---------- */
+        case 6: {
+          const pillColors = [
+            'bg-[#E8FF00] text-black',
+            'bg-[#1DB954] text-black',
+            'bg-[#FF006E] text-white',
+            'bg-[#00F5D4] text-black',
+            'bg-[#FF5500] text-white',
+            'bg-white text-black'
+          ];
+          const pills = (d.topWords.length ? d.topWords : [{word:'chat', count:1}]).map((w, i) => {
+            const sizeClass = i === 0 ? 'text-2xl px-5 py-2.5' : i < 3 ? 'text-lg px-4 py-2' : 'text-sm px-3.5 py-1.5';
+            const colorClass = pillColors[i % pillColors.length];
+            return `
+              <div class="pop-in inline-flex items-baseline gap-1.5 rounded-full font-display font-extrabold shadow-lg ${sizeClass} ${colorClass}" style="animation-delay:${0.1 + i * 0.06}s">
+                <span>${escapeHtml(w.word)}</span>
+                <span class="text-[10px] font-sans font-bold opacity-75">${formatNumber(w.count)}</span>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-6 pt-16 pb-16 bg-[#121212] overflow-hidden">
+              <div class="pointer-events-none absolute -bottom-16 -right-16 w-64 h-64 rounded-full bg-[#E8FF00]/20 blur-3xl"></div>
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#1DB954] mb-1">KAMUS WAJIB GRUP</p>
+                <h2 class="stagger-1 font-display text-3xl font-extrabold text-white leading-tight mb-6">
+                  Kata yang paling sering muncul 🗣️
+                </h2>
+                <div class="flex flex-wrap gap-2.5 items-center">
+                  ${pills}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 8: TINGKAT KERECEHAN & EMOJI ---------- */
+        case 7: {
+          const emojiRows = (d.topEmojis.length ? d.topEmojis : [{emoji:'😂', count:0}]).map((e, i) => `
+            <div class="stagger-${Math.min(5, i + 1)} flex flex-col items-center justify-center rounded-2xl bg-black/40 border border-white/15 p-3">
+              <span class="text-3xl mb-1">${e.emoji}</span>
+              <span class="text-xs font-extrabold text-white">${formatNumber(e.count)}</span>
+            </div>
+          `).join('');
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-6 pt-16 pb-16 bg-gradient-to-br from-[#FF006E] via-[#FF5500] to-[#121212] overflow-hidden">
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">VIBE & KERECEHAN</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-5">
+                  Emoji Andalan & Raja Ketawa 🤣
+                </h2>
+
+                <div class="grid grid-cols-5 gap-2 mb-5">
+                  ${emojiRows}
+                </div>
+
+                <div class="stagger-3 rounded-3xl bg-black/50 backdrop-blur-md border border-white/20 p-5 text-center mb-3">
+                  <p class="text-xs font-bold uppercase tracking-wider text-white/70">Total Pesan Ketawa</p>
+                  <p class="font-display text-4xl font-extrabold text-[#E8FF00] mt-1" data-count="${d.totalLaughs}">0</p>
+                </div>
+
+                <div class="stagger-4 rounded-2xl bg-[#E8FF00] text-black p-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-75">🏆 Paling Receh / Raja Ketawa</p>
+                    <p class="font-display text-lg font-extrabold">${escapeHtml(d.rajaKetawa.name)}</p>
+                  </div>
+                  <span class="font-extrabold text-sm bg-black/15 px-3 py-1 rounded-full">${formatNumber(d.rajaKetawa.count)}x</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 9: ANUGERAH PENGHARGAAN GRUP ---------- */
+        case 8:
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-5 pt-16 pb-16 bg-gradient-to-br from-[#121212] via-[#0b3b24] to-[#1DB954]/80 overflow-hidden">
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">ANUGERAH PENGHARGAAN</p>
+                <h2 class="stagger-1 font-display text-2xl font-extrabold text-white mb-4">
+                  Gelar Kehormatan Grup 🏅
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="stagger-2 rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <span class="text-2xl">📸</span>
+                    <p class="text-[10px] font-extrabold uppercase text-[#00F5D4] mt-2">Tukang Media/Stiker</p>
+                    <p class="font-display text-sm font-extrabold text-white mt-0.5 truncate">${escapeHtml(d.awards.media.name)}</p>
+                    <p class="text-xs text-white/70 mt-1">${formatNumber(d.awards.media.count)} kiriman</p>
+                  </div>
+
+                  <div class="stagger-3 rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <span class="text-2xl">🗑️</span>
+                    <p class="text-[10px] font-extrabold uppercase text-[#FF006E] mt-2">Tukang Hapus Pesan</p>
+                    <p class="font-display text-sm font-extrabold text-white mt-0.5 truncate">${escapeHtml(d.awards.deleted.name)}</p>
+                    <p class="text-xs text-white/70 mt-1">${formatNumber(d.awards.deleted.count)}x tarik ucapan</p>
+                  </div>
+
+                  <div class="stagger-4 rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <span class="text-2xl">📝</span>
+                    <p class="text-[10px] font-extrabold uppercase text-[#E8FF00] mt-2">Cerpenis Grup</p>
+                    <p class="font-display text-sm font-extrabold text-white mt-0.5 truncate">${escapeHtml(d.awards.cerpenis.name)}</p>
+                    <p class="text-xs text-white/70 mt-1">~${d.awards.cerpenis.avg} kata/pesan</p>
+                  </div>
+
+                  <div class="stagger-5 rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <span class="text-2xl">⚡</span>
+                    <p class="text-[10px] font-extrabold uppercase text-[#1DB954] mt-2">Penghidup Suasana</p>
+                    <p class="font-display text-sm font-extrabold text-white mt-0.5 truncate">${escapeHtml(d.awards.starter.name)}</p>
+                    <p class="text-xs text-white/70 mt-1">${formatNumber(d.awards.starter.count)}x buka obrolan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+        /* ---------- SLIDE 10: REKOR & FAKTA UNIK ---------- */
+        case 9: {
+          const vcfSection = d.vcfContacts && d.vcfContacts.count > 0 ? `
+            <div class="stagger-4 rounded-2xl bg-[#E8FF00] text-black p-3.5">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-75">📇 Bonus Arsip ZIP: Kontak (.vcf) Dibagikan</p>
+              <p class="font-display text-lg font-extrabold mt-0.5">${formatNumber(d.vcfContacts.count)} Kontak Pernah Di-share!</p>
+              <p class="text-[11px] font-semibold mt-1 opacity-85 truncate">Contoh: ${escapeHtml(d.vcfContacts.samples.join(', '))}</p>
+            </div>
+          ` : `
+            <div class="stagger-4 rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#00F5D4]">⚙️ Aktivitas Sistem Grup</p>
+              <p class="text-xs text-white/85 mt-1">Tercatat <strong>${formatNumber(d.systemEvents)}</strong> momen sistem (ubah nama, ikon, tambah/keluar anggota).</p>
+            </div>
+          `;
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-5 pt-16 pb-16 bg-gradient-to-br from-[#FF5500] via-[#121212] to-[#7B2CBF] overflow-hidden">
+              <div class="relative z-10 space-y-3">
+                <div class="stagger-1">
+                  <p class="text-xs font-extrabold uppercase tracking-widest text-[#E8FF00] mb-1">REKOR & FAKTA UNIK</p>
+                  <h2 class="font-display text-2xl font-extrabold text-white">Momen Paling Ekstrem 🚀</h2>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 stagger-2">
+                  <div class="rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <p class="text-[10px] font-extrabold uppercase text-[#1DB954]">🔥 Rekor Streak</p>
+                    <p class="font-display text-2xl font-extrabold text-white mt-0.5">${d.records.maxStreak} Hari</p>
+                    <p class="text-[10px] text-white/65">Aktif berturut-turut</p>
+                  </div>
+                  <div class="rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                    <p class="text-[10px] font-extrabold uppercase text-[#FF006E]">🦗 Jeda Sepi Terlama</p>
+                    <p class="font-display text-2xl font-extrabold text-white mt-0.5">${d.records.longestGapDays} Hari</p>
+                    <p class="text-[10px] text-white/65">(${formatNumber(d.records.longestGapHours)} jam hening)</p>
+                  </div>
+                </div>
+
+                <div class="stagger-3 rounded-2xl bg-black/50 border border-white/15 p-3.5">
+                  <p class="text-[10px] font-extrabold uppercase text-[#00F5D4]">📜 Pesan Terpanjang (${formatNumber(d.records.longestMessage.words)} Kata)</p>
+                  <p class="text-xs font-bold text-white mt-0.5">${escapeHtml(d.records.longestMessage.sender)}</p>
+                  <p class="text-[11px] text-white/75 italic mt-1 line-clamp-2">“${escapeHtml(d.records.longestMessage.snippet)}”</p>
+                </div>
+
+                ${vcfSection}
+              </div>
+            </div>
+          `;
+        }
+
+        /* ---------- SLIDE 11: PESAN TERAKHIR (PENUTUP BAB) ---------- */
+        case 10:
+          return `
+            <div class="relative w-full h-full flex flex-col justify-center px-6 pt-16 pb-16 bg-gradient-to-br from-[#004e64] via-[#121212] to-[#1DB954]/70 overflow-hidden">
+              <div class="pointer-events-none absolute top-20 -right-16 w-64 h-64 rounded-full bg-[#00F5D4]/20 blur-3xl anim-float"></div>
+
+              <div class="relative z-10">
+                <p class="stagger-1 text-xs font-extrabold uppercase tracking-widest text-[#00F5D4] mb-2">PENUTUP BAB • PESAN TERAKHIR</p>
+                <h2 class="stagger-2 font-display text-3xl font-extrabold leading-tight text-white mb-6">
+                  Dan inilah pesan terbaru di arsip kalian...
+                </h2>
+
+                <div class="stagger-3 rounded-3xl bg-black/55 backdrop-blur-md border border-white/20 p-5 shadow-2xl">
+                  <div class="flex items-center justify-between text-xs text-white/70 mb-3 pb-2.5 border-b border-white/10">
+                    <span class="font-bold text-[#E8FF00]">${escapeHtml(d.lastMessage.sender)}</span>
+                    <span>${formatDateID(d.lastMessage.date)} • ${formatTimeID(d.lastMessage.date)}</span>
+                  </div>
+                  <p class="text-base font-medium text-white leading-relaxed break-words">
+                    “${escapeHtml(d.lastMessage.text)}”
+                  </p>
+                </div>
+
+                <p class="stagger-4 mt-5 text-xs text-white/80 font-medium text-center">
+                  Siap lihat kartu ringkasan Wrapped kalian? 🎉
+                </p>
+              </div>
+            </div>
+          `;
+
+        /* ---------- SLIDE 12: KARTU RINGKASAN & EXPORT ---------- */
+        case 11: {
+          const top3Html = d.topSenders.slice(0, 3).map((s, i) => `
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white truncate pr-2">${i + 1}. ${escapeHtml(s.name)}</span>
+              <span class="font-extrabold text-[#E8FF00] shrink-0">${formatNumber(s.count)}</span>
+            </div>
+          `).join('');
+          const topEmojiStr = d.topEmojis.slice(0, 3).map(e => e.emoji).join(' ') || '😂';
+
+          return `
+            <div class="relative w-full h-full flex flex-col justify-between px-5 pt-16 pb-16 bg-[#121212] overflow-y-auto no-scrollbar">
+              <!-- Poster Card -->
+              <div class="stagger-1 relative rounded-3xl p-5 bg-gradient-to-br from-[#1DB954] via-[#0d2818] to-[#FF006E] border border-white/20 shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-2.5 py-0.5 rounded-full bg-black/45 text-[10px] font-extrabold tracking-widest uppercase text-[#E8FF00]">CHAT WRAPPED</span>
+                  <span class="text-[10px] font-bold text-white/85">${formatDateID(d.startDate)} – ${formatDateID(d.endDate)}</span>
+                </div>
+
+                <h2 class="font-display text-2xl font-extrabold text-white leading-tight mb-3">${escapeHtml(d.groupName)}</h2>
+
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                  <div class="rounded-xl bg-black/45 p-2.5">
+                    <p class="text-[9px] uppercase font-bold text-white/65">Total Pesan</p>
+                    <p class="font-display text-xl font-extrabold text-[#E8FF00]">${formatNumber(d.totalMessages)}</p>
+                  </div>
+                  <div class="rounded-xl bg-black/45 p-2.5">
+                    <p class="text-[9px] uppercase font-bold text-white/65">Top Emoji</p>
+                    <p class="text-lg mt-0.5">${topEmojiStr}</p>
+                  </div>
+                </div>
+
+                <div class="rounded-xl bg-black/45 p-3 mb-2.5 space-y-1">
+                  <p class="text-[9px] uppercase font-bold text-[#00F5D4] mb-1">Top 3 Anggota</p>
+                  ${top3Html}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-[10px]">
+                  <div class="rounded-xl bg-black/45 p-2">
+                    <p class="text-white/60 font-bold">Hari Teramai</p>
+                    <p class="text-white font-extrabold truncate">${formatDateID(d.busiestDayDate)}</p>
+                  </div>
+                  <div class="rounded-xl bg-black/45 p-2">
+                    <p class="text-white/60 font-bold">Raja Kalong</p>
+                    <p class="text-white font-extrabold truncate">${escapeHtml(d.rajaKalong.name)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons (z-50 agar bisa diklik di atas tap zone) -->
+              <div class="relative z-50 mt-4 space-y-2 stagger-2">
+                <button id="btn-download-html" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#1DB954] hover:bg-[#22d361] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                  Download HTML Hasil (Share ke Grup)
+                </button>
+                <button id="btn-download-png" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#E8FF00] hover:bg-[#f2ff4d] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  Download Kartu PNG (1080×1920)
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="btn-replay" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs transition-all active:scale-95">
+                    ↺ Ulangi
+                  </button>
+                  <button id="btn-change-file" type="button" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs transition-all active:scale-95">
+                    📂 Ganti File
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    /* ============================================================================
+     * 7. ENGINE STORY NAVIGATION & PROGRESS BAR
+     * ============================================================================ */
+    function initProgressBars() {
+      const container = document.getElementById('progress-container');
+      container.innerHTML = '';
+      for (let i = 0; i < TOTAL_SLIDES; i++) {
+        const seg = document.createElement('div');
+        seg.className = 'flex-1 h-full bg-white/25 rounded-full overflow-hidden';
+        seg.innerHTML = `<div class="progress-fill" id="prog-${i}"></div>`;
+        container.appendChild(seg);
+      }
+    }
+
+    function updateProgressBars() {
+      for (let i = 0; i < TOTAL_SLIDES; i++) {
+        const fill = document.getElementById(`prog-${i}`);
+        if (!fill) continue;
+        if (i < currentSlide) fill.style.width = '100%';
+        else if (i > currentSlide) fill.style.width = '0%';
+        else fill.style.width = `${slideProgress}%`;
+      }
+    }
+
+    function renderSlide(idx) {
+      currentSlide = Math.max(0, Math.min(TOTAL_SLIDES - 1, idx));
+      slideProgress = 0;
+
+      // Update Ambient Background
+      document.getElementById('ambient-bg').style.background = AMBIENT_THEMES[currentSlide] || AMBIENT_THEMES[0];
+      document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${TOTAL_SLIDES}`;
+
+      // Disable tap zones on last slide so buttons are effortlessly clickable
+      const isLast = currentSlide === TOTAL_SLIDES - 1;
+      document.getElementById('tap-left').style.display = isLast ? 'none' : 'block';
+      document.getElementById('tap-right').style.display = isLast ? 'none' : 'block';
+
+      const container = document.getElementById('slide-container');
+      container.innerHTML = buildSlideHTML(currentSlide, WRAPPED_DATA);
+
+      // Trigger count-up animations
+      container.querySelectorAll('[data-count]').forEach(el => {
+        animateCountUp(el, el.getAttribute('data-count'));
+      });
+
+      // Bind finale buttons
+      if (isLast) {
+        document.getElementById('btn-download-html')?.addEventListener('click', exportEmbeddedHTML);
+        document.getElementById('btn-download-png')?.addEventListener('click', exportPosterPNG);
+        document.getElementById('btn-replay')?.addEventListener('click', () => renderSlide(0));
+        document.getElementById('btn-change-file')?.addEventListener('click', backToUpload);
+      }
+
+      updateProgressBars();
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(tickTimer);
+      if (currentSlide === TOTAL_SLIDES - 1) {
+        slideProgress = 100;
+        updateProgressBars();
+        return;
+      }
+      const stepMs = 50;
+      const inc = (stepMs / SLIDE_DURATION) * 100;
+      tickTimer = setInterval(() => {
+        if (isPaused) return;
+        slideProgress += inc;
+        if (slideProgress >= 100) {
+          slideProgress = 100;
+          updateProgressBars();
+          renderSlide(currentSlide + 1);
+        } else {
+          updateProgressBars();
+        }
+      }, stepMs);
+    }
+
+    function togglePause(forceState = null) {
+      isPaused = forceState !== null ? forceState : !isPaused;
+      document.getElementById('icon-pause').classList.toggle('hidden', isPaused);
+      document.getElementById('icon-play').classList.toggle('hidden', !isPaused);
+    }
+
+    function startStory(data) {
+      WRAPPED_DATA = data;
+      document.getElementById('upload-screen').classList.add('hidden');
+      document.getElementById('loading-screen').classList.add('hidden');
+      document.getElementById('loading-screen').classList.remove('flex');
+      document.getElementById('story-screen').classList.remove('hidden');
+      document.getElementById('story-screen').classList.add('flex');
+
+      document.getElementById('story-group-title').textContent = data.groupName;
+      document.getElementById('demo-badge').classList.toggle('hidden', !data.isDemo);
+
+      togglePause(false);
+      initProgressBars();
+      renderSlide(0);
+    }
+
+    function backToUpload() {
+      clearInterval(tickTimer);
+      SynthMusic.stop();
+      SynthMusic.updateUI();
+      document.getElementById('story-screen').classList.add('hidden');
+      document.getElementById('story-screen').classList.remove('flex');
+      document.getElementById('upload-screen').classList.remove('hidden');
+      document.getElementById('file-input').value = '';
+    }
+
+    /* ============================================================================
+     * 8. EXPORT FITUR WAJIB: DOWNLOAD HTML HASIL (EMBEDDED) & DOWNLOAD PNG
+     * ============================================================================ */
+    function exportEmbeddedHTML() {
+      if (!WRAPPED_DATA) return;
+      try {
+        // Ambil seluruh HTML dokumen saat ini secara bersih
+        const clone = document.documentElement.cloneNode(true);
+        // Reset state UI di clone agar bersih saat dibuka
+        const scriptTag = clone.querySelector('#embedded-data-script');
+        const safeJson = JSON.stringify(WRAPPED_DATA).replace(/<\/script/gi, '<\\/script');
+        scriptTag.textContent = `\n    window.__EMBEDDED_WRAPPED_DATA__ = ${safeJson};\n  `;
+
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = (WRAPPED_DATA.groupName || 'PORMAF-ML-KELAS-D').replace(/[^a-zA-Z0-9]+/g, '-');
+        a.href = url;
+        a.download = `${safeName}-Chat-Wrapped.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('HTML Hasil berhasil diunduh! Siap dikirim ke grup 🎉');
+      } catch (err) {
+        showToast('Gagal membuat file HTML: ' + err.message);
+      }
+    }
+
+    function exportPosterPNG() {
+      if (!WRAPPED_DATA) return;
+      const d = WRAPPED_DATA;
+      const canvas = document.getElementById('export-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1920;
+
+      // Background Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#121212');
+      grad.addColorStop(0.45, '#0d2818');
+      grad.addColorStop(1, '#FF006E');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Decorative Blobs
+      ctx.fillStyle = 'rgba(29, 185, 84, 0.25)';
+      ctx.beginPath(); ctx.arc(920, 260, 280, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(232, 255, 0, 0.18)';
+      ctx.beginPath(); ctx.arc(160, 1650, 300, 0, Math.PI * 2); ctx.fill();
+
+      // Badge
+      ctx.fillStyle = '#E8FF00';
+      ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('CHAT WRAPPED • DARI AWAL SAMPAI AKHIR', 80, 150);
+
+      // Group Name
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 84px "Syne", sans-serif';
+      ctx.fillText(d.groupName.slice(0, 22), 80, 265);
+
+      // Date Range
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '600 36px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${formatDateID(d.startDate)} — ${formatDateID(d.endDate)}`, 80, 335);
+
+      // Helper Rounded Rect
+      function roundRect(x, y, w, h, r, fill) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Total Messages Card
+      roundRect(80, 410, 920, 240, 40, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('TOTAL PESAN TERKIRIM', 130, 485);
+      ctx.fillStyle = '#E8FF00';
+      ctx.font = '800 110px "Syne", sans-serif';
+      ctx.fillText(formatNumber(d.totalMessages), 130, 600);
+
+      // Top 3 Card
+      roundRect(80, 690, 920, 430, 40, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = '#00F5D4';
+      ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('TOP 3 ANGGOTA PALING AKTIF', 130, 765);
+
+      d.topSenders.slice(0, 3).forEach((s, i) => {
+        const y = 855 + i * 95;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`#${i + 1}  ${s.name.slice(0, 20)}`, 130, y);
+        ctx.fillStyle = '#E8FF00';
+        ctx.textAlign = 'right';
+        ctx.fillText(formatNumber(s.count), 950, y);
+        ctx.textAlign = 'left';
+      });
+
+      // Bottom Grid Cards
+      roundRect(80, 1160, 440, 270, 36, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('HARI TERAMAI', 120, 1230);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 44px "Syne", sans-serif';
+      ctx.fillText(formatDateID(d.busiestDayDate), 120, 1305);
+      ctx.fillStyle = '#1DB954';
+      ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${formatNumber(d.busiestDayCount)} pesan`, 120, 1370);
+
+      roundRect(560, 1160, 440, 270, 36, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('RAJA KALONG 🦉', 600, 1230);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 40px "Syne", sans-serif';
+      ctx.fillText(d.rajaKalong.name.slice(0, 14), 600, 1305);
+      ctx.fillStyle = '#FF006E';
+      ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${formatNumber(d.rajaKalong.count)} chat malam`, 600, 1370);
+
+      // Top Emojis
+      roundRect(80, 1470, 920, 200, 36, 'rgba(0,0,0,0.48)');
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('EMOJI FAVORIT GRUP', 130, 1540);
+      ctx.font = '72px sans-serif';
+      ctx.fillText(d.topEmojis.slice(0, 5).map(e => e.emoji).join('   ') || '😂 🔥 😭', 130, 1625);
+
+      // Footer
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Dibuat dengan Chat Wrapped • 100% Privat di Browser', W / 2, 1820);
+      ctx.textAlign = 'left';
+
+      // Trigger download
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      const safeName = (d.groupName || 'PORMAF-ML-KELAS-D').replace(/[^a-zA-Z0-9]+/g, '-');
+      a.href = url;
+      a.download = `${safeName}-Wrapped-Card.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Kartu PNG 1080×1920 berhasil diunduh! 🖼️');
+    }
+
+    /* ============================================================================
+     * 9. FILE HANDLER (.ZIP & .TXT) + EVENT LISTENERS
+     * ============================================================================ */
+    async function handleFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext !== 'zip' && ext !== 'txt') {
+        showToast('Mohon pilih file .zip atau .txt ekspor WhatsApp');
+        return;
+      }
+
+      // Tampilkan loading screen
+      document.getElementById('upload-screen').classList.add('hidden');
+      document.getElementById('loading-screen').classList.remove('hidden');
+      document.getElementById('loading-screen').classList.add('flex');
+      const statusEl = document.getElementById('loading-status');
+      const barEl = document.getElementById('loading-bar');
+
+      try {
+        const groupName = extractGroupName(file.name);
+        let rawText = '';
+        let vcfList = [];
+
+        if (ext === 'zip') {
+          statusEl.textContent = 'Mengekstrak arsip ZIP WhatsApp...';
+          barEl.style.width = '40%';
+          const zip = await JSZip.loadAsync(file);
+
+          let largestTxtEntry = null;
+          let largestSize = -1;
+
+          zip.forEach((relPath, entry) => {
+            if (entry.dir) return;
+            const lower = relPath.toLowerCase();
+            if (lower.endsWith('.txt')) {
+              const sz = entry._data ? entry._data.uncompressedSize : 0;
+              if (!largestTxtEntry || sz > largestSize) {
+                largestTxtEntry = entry;
+                largestSize = sz;
+              }
+            } else if (lower.endsWith('.vcf')) {
+              const cleanVcfName = relPath.split('/').pop().replace(/\.vcf$/i, '').trim();
+              if (cleanVcfName) vcfList.push(cleanVcfName);
+            }
+          });
+
+          if (!largestTxtEntry) {
+            throw new Error('Tidak ditemukan file .txt chat WhatsApp di dalam arsip ZIP ini.');
+          }
+          rawText = await largestTxtEntry.async('string');
+        } else {
+          statusEl.textContent = 'Membaca file teks chat...';
+          barEl.style.width = '45%';
+          rawText = await file.text();
+        }
+
+        statusEl.textContent = 'Menganalisis ribuan pesan & menghitung statistik...';
+        barEl.style.width = '80%';
+
+        // Beri jeda 60ms agar UI loading sempat ter-render halus
+        await new Promise(r => setTimeout(r, 60));
+
+        const result = parseWhatsAppText(rawText, groupName, vcfList);
+        barEl.style.width = '100%';
+        await new Promise(r => setTimeout(r, 220));
+        startStory(result);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('loading-screen').classList.add('hidden');
+        document.getElementById('loading-screen').classList.remove('flex');
+        document.getElementById('upload-screen').classList.remove('hidden');
+        showToast(err.message || 'Gagal membaca file WhatsApp.', 4500);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Cek jika ada data embedded (hasil download HTML)
+      if (window.__EMBEDDED_WRAPPED_DATA__) {
+        startStory(window.__EMBEDDED_WRAPPED_DATA__);
+      }
+
+      // 2. Dropzone & File Input
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('file-input');
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('drop-active');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleFile(f);
+      });
+
+      // 3. Demo Button
+      document.getElementById('btn-demo').addEventListener('click', () => {
+        startStory(getDemoData());
+      });
+
+      // 4. Story Controls
+      document.getElementById('tap-left').addEventListener('click', () => {
+        if (currentSlide > 0) renderSlide(currentSlide - 1);
+      });
+      document.getElementById('tap-right').addEventListener('click', () => {
+        if (currentSlide < TOTAL_SLIDES - 1) renderSlide(currentSlide + 1);
+      });
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        if (currentSlide > 0) renderSlide(currentSlide - 1);
+      });
+      document.getElementById('btn-next').addEventListener('click', () => {
+        if (currentSlide < TOTAL_SLIDES - 1) renderSlide(currentSlide + 1);
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => togglePause());
+      document.getElementById('btn-music').addEventListener('click', () => SynthMusic.toggle());
+      document.getElementById('btn-close-story').addEventListener('click', backToUpload);
+
+      // Hold to pause on touch
+      const storyScreen = document.getElementById('story-screen');
+      let holdTimer = null;
+      storyScreen.addEventListener('touchstart', () => {
+        holdTimer = setTimeout(() => togglePause(true), 220);
+      }, { passive: true });
+      storyScreen.addEventListener('touchend', () => {
+        clearTimeout(holdTimer);
+        if (isPaused) togglePause(false);
+      });
+
+      // Keyboard Navigation
+      window.addEventListener('keydown', (e) => {
+        if (document.getElementById('story-screen').classList.contains('hidden')) return;
+        if (e.code === 'ArrowRight') {
+          if (currentSlide < TOTAL_SLIDES - 1) renderSlide(currentSlide + 1);
+        } else if (e.code === 'ArrowLeft') {
+          if (currentSlide > 0) renderSlide(currentSlide - 1);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          togglePause();
+        }
+      });
+    });
+  </script>
+
+</body></html>
